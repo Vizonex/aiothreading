@@ -1,7 +1,5 @@
 name: CI
 
-# Copied some materials form aiohttp's workflow since I don't understand workflows 
-# as well as some other people might. - Vizonex
 
 on:
   push:
@@ -19,7 +17,9 @@ on:
   schedule:
   - cron: 0 6 * * *  # Daily 6AM UTC build
 
-    
+permissions:
+  pull-requests: write
+  contents: write
 
 jobs:
   test:
@@ -90,4 +90,19 @@ jobs:
         PIP_USER: 1
       run: pytest
       shell: bash
-    
+
+  dependabot:
+    needs: [test]
+    runs-on: ubuntu-latest
+    if: ${{ github.actor == 'dependabot[bot]' }}
+    steps:
+      - name: Dependabot metadata
+        id: metadata
+        uses: dependabot/fetch-metadata@v3.1.0
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - name: Enable auto-merge for Dependabot PRs
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{github.event.pull_request.html_url}}
+          GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
