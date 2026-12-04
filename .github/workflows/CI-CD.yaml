@@ -17,10 +17,6 @@ on:
   schedule:
   - cron: 0 6 * * *  # Daily 6AM UTC build
 
-permissions:
-  pull-requests: write
-  contents: write
-
 jobs:
   test:
     permissions:
@@ -85,6 +81,9 @@ jobs:
     needs: [test]
     runs-on: ubuntu-latest
     if: github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      pull-requests: write
+      contents: write
     steps:
       - name: Enable auto-merge for Dependabot PRs
         run: gh pr merge --auto --squash "$PR_URL"
