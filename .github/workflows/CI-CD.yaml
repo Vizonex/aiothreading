@@ -80,7 +80,7 @@ jobs:
   dependabot:
     needs: [test]
     runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
     permissions:
       pull-requests: write
       contents: write
