@@ -30,6 +30,16 @@ version = {attr = "aiothreading.__version__"}
 [build-system]
 requires = ["setuptools"]
 
+[dependency-groups]
+dev = [
+    "anyio>=4.16.0",
+    "async-timeout>=5.0.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "winloop>=0.8.4; platform_system == 'Windows'",
+    "uvloop; platform_system != 'Windows'"
+]
+
 [project.urls]
     homepage = "https://github.com/Vizonex/aiothreading"
     repository = "https://github.com/Vizonex/aiothreading.git"
