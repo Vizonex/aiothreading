@@ -133,8 +133,8 @@ class Thread(Generic[R]):
         if not self.is_started():
             raise RuntimeError("must start thread before joining it")
 
-        async with asyncio.timeout(timeout):
-            await self.unit.complete_event
+        if not await self.unit.complete_event.with_(timeout):
+            raise TimeoutError
 
     @property
     def name(self) -> str:
