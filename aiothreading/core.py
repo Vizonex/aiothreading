@@ -7,7 +7,7 @@ import asyncio
 import threading
 from collections.abc import Callable, Coroutine, Generator, Sequence
 from inspect import iscoroutinefunction
-from typing import Any, Generic, Literal, NoReturn
+from typing import Any, Generic, Literal, NoReturn, Self
 
 from aiologic import Event, Flag
 
@@ -48,6 +48,10 @@ def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
 
         return runner.run(main())
 
+    if unit.thread_finalizer is not None:
+        # Signal that the thread is done.
+        unit.thread_finalizer(unit.thread)
+
 
 async def not_implemented(*args: Any, **kwargs: Any) -> NoReturn:
     """Default function to call when none given."""
@@ -72,6 +76,7 @@ class Thread(Generic[R]):
         initargs: Sequence[Any] = (),
         loop_initializer: LoopInitializer | None = None,
         thread_target: Callable[..., Any] | None = None,
+        finalizer: Callable[[Self], None] | None = None,
     ) -> None:
         if target is not None and not iscoroutinefunction(target):
             raise ValueError("target must be coroutine function")
@@ -94,6 +99,10 @@ class Thread(Generic[R]):
             initializer=initializer,
             initargs=initargs,
             loop_initializer=loop_initializer,
+            thread_finalizer=finalizer,
+            # Don't pass the thread if there
+            # is no callback supplied.
+            thread=self if finalizer is not None else None,
         )
         self.aio_thread = threading.Thread(
             group=group,
@@ -202,6 +211,7 @@ class Worker(Thread[R]):
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
         loop_initializer: LoopInitializer | None = None,
+        finalizer: Callable[[Self], None] | None = None,
     ) -> None:
         super().__init__(
             group,
@@ -214,6 +224,7 @@ class Worker(Thread[R]):
             initargs=initargs,
             loop_initializer=loop_initializer,
             thread_target=None,
+            finalizer=finalizer,
         )
 
     def __await__(self) -> Generator[Any, Any, R]:
