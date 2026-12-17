@@ -7,7 +7,7 @@ import asyncio
 import threading
 from collections.abc import Callable, Coroutine, Generator, Sequence
 from inspect import iscoroutinefunction
-from typing import TYPE_CHECKING, Any, Generic, Literal, NoReturn
+from typing import Any, Generic, Literal, NoReturn
 
 from aiologic import Event, Flag
 from deprecated_params import renamed_param
@@ -62,9 +62,6 @@ class Thread(Generic[R]):
     @renamed_param(
         "loop_initializer",
         "loop_factory",
-        default_message="loop_initializer has been renamed to loop_factory\n"
-        "use loop_factory instead\n"
-        "See: https://github.com/Vizonex/aiothreading/issues/49",
         removed_in=(0, 6, 0),
     )
     def __init__(
@@ -83,13 +80,6 @@ class Thread(Generic[R]):
         loop_initializer: Callable[[], asyncio.AbstractEventLoop]
         | None = None,
     ) -> None:
-        if TYPE_CHECKING:
-            # This is mostly due to a concern with mypy
-            # loop_initializer is always moved to loop_factory
-            # in deprecated_params. deprecated_params
-            # takes care of tackling duplicate arguments as well.
-            loop_factory = loop_initializer
-
         if target is not None and not iscoroutinefunction(target):
             raise ValueError("target must be coroutine function")
 
@@ -206,9 +196,6 @@ class Worker(Thread[R]):
     @renamed_param(
         "loop_initializer",
         "loop_factory",
-        default_message="loop_initializer has been renamed to loop_factory\n"
-        "use loop_factory instead\n"
-        "See: https://github.com/Vizonex/aiothreading/issues/49",
         removed_in=(0, 6, 0),
     )
     def __init__(
@@ -226,9 +213,6 @@ class Worker(Thread[R]):
         loop_initializer: Callable[[], asyncio.AbstractEventLoop]
         | None = None,
     ) -> None:
-        if TYPE_CHECKING:
-            loop_factory = loop_initializer
-
         super().__init__(
             group,
             target,

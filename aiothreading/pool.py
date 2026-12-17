@@ -19,7 +19,7 @@ from collections.abc import (
 from concurrent.futures import Future, InvalidStateError
 from functools import partial
 from types import TracebackType
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import Any, TypeVar
 
 from aiologic import Condition, CountdownEvent, SimpleQueue
 from deprecated_params import renamed_param
@@ -212,9 +212,6 @@ class ThreadPool:
     @renamed_param(
         "loop_initializer",
         "loop_factory",
-        default_message="loop_initializer has been renamed to loop_factory "
-        "use loop_factory instead "
-        "See: https://github.com/Vizonex/aiothreading/issues/49",
         removed_in=(0, 6, 0),
     )
     def __init__(
@@ -230,9 +227,6 @@ class ThreadPool:
         loop_initializer: Callable[[], asyncio.AbstractEventLoop]
         | None = None,
     ) -> None:
-        if TYPE_CHECKING:
-            loop_factory = loop_initializer
-
         if threads is None:
             if sys.version_info >= (3, 13):
                 cpu_count = os.process_cpu_count()
