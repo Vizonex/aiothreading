@@ -210,8 +210,9 @@ class Worker(Thread[R]):
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
-        loop_initializer: Callable[[], asyncio.AbstractEventLoop]
-        | None = None,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         super().__init__(
             group,

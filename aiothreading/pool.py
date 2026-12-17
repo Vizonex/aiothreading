@@ -224,8 +224,9 @@ class ThreadPool:
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
         exception_handler: Callable[[BaseException], None] | None = None,
         *,
-        loop_initializer: Callable[[], asyncio.AbstractEventLoop]
-        | None = None,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         if threads is None:
             if sys.version_info >= (3, 13):
