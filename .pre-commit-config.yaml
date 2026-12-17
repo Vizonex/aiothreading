@@ -15,7 +15,7 @@ repos:
       - pytest
       - anyio
       - types-setuptools
-      - deprecation-alias
+      - deprecated-params>=0.10.2
 - repo: https://github.com/codespell-project/codespell
   rev: v2.2.6
   hooks:

@@ -72,7 +72,7 @@ class ThreadFixture(Generic[R]):
     loop_name: str
     thread_type: type[Thread[R]]
     target: Callable[..., Coroutine[Any, Any, R]]
-    loop_initalizer: Callable[..., asyncio.AbstractEventLoop]
+    loop_factory: Callable[..., asyncio.AbstractEventLoop]
 
     def __str__(self) -> str:
         return f"{self.name}+{self.loop_name}"
@@ -81,7 +81,7 @@ class ThreadFixture(Generic[R]):
         return self.thread_type(
             target=self.target,
             name=self.name,
-            loop_initializer=self.loop_initalizer,
+            loop_factory=self.loop_factory,
         )
 
 
@@ -89,13 +89,13 @@ class ThreadFixture(Generic[R]):
 class ThreadPoolFixture:
     name: str
     thread_type: type[ThreadPool]
-    loop_initalizer: Callable[..., asyncio.AbstractEventLoop]
+    loop_factory: Callable[..., asyncio.AbstractEventLoop]
 
     def __str__(self) -> str:
         return self.name
 
     def factory(self) -> Callable[..., ThreadPool]:
-        return partial(self.thread_type, loop_initializer=self.loop_initalizer)
+        return partial(self.thread_type, loop_factory=self.loop_factory)
 
 
 def thread_fixtures(
