@@ -9,7 +9,8 @@ authors = [
 ]
 requires-python = ">=3.11"
 dependencies = [
-    "aiologic>=0.15.0",
+    "aiologic>=0.17.0",
+    "deprecated-params>=0.10.2",
 ]
 keywords=["aiothreading", "threading", "asyncio"]
 
@@ -58,4 +59,3 @@ select = [
     "F",
     "UP"
 ]
-

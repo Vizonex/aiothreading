@@ -22,9 +22,10 @@ from types import TracebackType
 from typing import Any, TypeVar
 
 from aiologic import Condition, CountdownEvent, SimpleQueue
+from deprecated_params import renamed_param
 
 from .core import Thread
-from .types import LoopInitializer, ProxyException, R, T
+from .types import ProxyException, R, T
 
 MAX_TASKS_PER_CHILD = (
     0  # number of tasks to execute before recycling a child process
@@ -200,7 +201,7 @@ class ThreadPool:
         "__weakref__",
         "initializer",
         "initargs",
-        "loop_initializer",
+        "loop_factory",
         "childconcurrency",
         "exception_handler",
         "threads",
@@ -208,6 +209,7 @@ class ThreadPool:
         "running",
     )
 
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         threads: int | None = None,
@@ -215,8 +217,12 @@ class ThreadPool:
         initargs: Sequence[Any] = (),
         # Scheduled for removal in soon as a performance optimization
         childconcurrency: int = CHILD_CONCURRENCY,
-        loop_initializer: LoopInitializer | None = None,
+        loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
         exception_handler: Callable[[BaseException], None] | None = None,
+        *,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         if threads is None:
             if sys.version_info >= (3, 13):
@@ -229,7 +235,7 @@ class ThreadPool:
 
         self.initializer = initializer
         self.initargs = initargs
-        self.loop_initializer = loop_initializer
+        self.loop_factory = loop_factory
         self.childconcurrency = childconcurrency
         self.exception_handler = exception_handler
 
@@ -268,7 +274,7 @@ class ThreadPool:
                 self.childconcurrency,
                 initializer=self.initializer,
                 initargs=self.initargs,
-                loop_initializer=self.loop_initializer,
+                loop_factory=self.loop_factory,
                 exception_handler=self.exception_handler,
             )
             thread.start()

@@ -6,7 +6,7 @@ aiothreading is a modified version of aiomultiprocess with the added
 benefit of giving users more power over limited numbers of cpus or cores
 as well as providing safer exiting alternatives. This library currently
 is more maintained than it's brother and those who want to have a different
-experince than aiomultiprocess but still are looking for pleanty of juice 
+experience than aiomultiprocess but still are looking for pleanty of juice 
 should give this library a try.
 
 

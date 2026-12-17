@@ -20,7 +20,6 @@ TaskID = NewType("TaskID", int)
 QueueID = NewType("QueueID", int)
 TracebackStr = str
 
-LoopInitializer = Callable[..., AbstractEventLoop]
 PoolTask = tuple[TaskID, Callable[..., R], Sequence[T], dict[str, T]] | None
 PoolResult = tuple[TaskID, R | None, TracebackStr | None]
 
@@ -46,7 +45,7 @@ class Unit(Generic[R]):
     complete_event: Event
     initializer: Callable[..., Any] | None = None
     initargs: Sequence[Any] = ()
-    loop_initializer: LoopInitializer | None = None
+    loop_factory: Callable[..., AbstractEventLoop] | None = None
     thread_finalizer: Callable[[Any], None] | None = None
     thread: Any | None = None
 
