@@ -3,6 +3,7 @@
 import asyncio
 import threading
 from collections.abc import Callable
+from unittest.mock import Mock
 
 import pytest
 
@@ -126,3 +127,49 @@ async def test_worker_terminate(enternity_worker: EternityWorker) -> None:
     ):
         await et
     assert (end - start) < 300, "termination failed"
+
+
+@pytest.mark.anyio
+async def test_thread_finializer_callback() -> None:
+    async def work() -> None:
+        await asyncio.sleep(0.2)
+
+    callback = Mock()
+    w = Thread(target=work, finalizer=callback)
+    w.start()
+    # ensure we have carried out thread.
+    assert w.unit.thread.ident == w.ident  # type: ignore[union-attr]
+    await w
+    # should've been called once.
+    callback.assert_called_once_with(w)
+
+
+class CustomError(Exception):
+    pass
+
+
+@pytest.mark.anyio
+async def test_thread_finializer_callback_exception_raised() -> None:
+    # NOTE: Callbacks from the finalizer even if an exception
+    # is raised is intended behavior, it helps spawners cleanup
+    # and manage threads. Will use a Worker so that warnings
+    # can't be fired by pytest.
+
+    async def work() -> None:
+        await asyncio.sleep(0.2)
+        raise CustomError("the boogieman jumped out!")
+
+    callback = Mock()
+    w = Worker(target=work, finalizer=callback)
+    w.start()
+    # ensure we have carried out thread.
+    assert w.unit.thread.ident == w.ident  # type: ignore[union-attr]
+
+    # we just want to suppress the error and that
+    # the finializer always fires but it's good to
+    # add some coverage here.
+    with pytest.raises(CustomError):
+        await w
+
+    # should've been called once.
+    callback.assert_called_once_with(w)

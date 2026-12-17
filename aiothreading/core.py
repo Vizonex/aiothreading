@@ -46,11 +46,12 @@ def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
             finally:
                 del task  # break reference cycles
 
-        return runner.run(main())
-
-    if unit.thread_finalizer is not None:
-        # Signal that the thread is done.
-        unit.thread_finalizer(unit.thread)
+        try:
+            return runner.run(main())
+        finally:
+            # send our signal even if an exception got raised.
+            if unit.thread is not None and unit.thread_finalizer is not None:
+                unit.thread_finalizer(unit.thread)
 
 
 async def not_implemented(*args: Any, **kwargs: Any) -> NoReturn:
@@ -76,8 +77,8 @@ class Thread(Generic[R]):
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
         thread_target: Callable[..., Any] | None = None,
+        finalizer: Callable[[Self], Any] | None = None,
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
-        finalizer: Callable[[Self], None] | None = None,
         loop_initializer: (
             Callable[[], asyncio.AbstractEventLoop] | None
         ) = None,
@@ -121,6 +122,9 @@ class Thread(Generic[R]):
             self.start()
 
         return (yield from self.join().__await__())
+
+    def __hash__(self) -> int:
+        return hash(self.aio_thread)
 
     @staticmethod
     def run_async(
@@ -211,7 +215,7 @@ class Worker(Thread[R]):
         daemon: bool | None = None,
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
-        finalizer: Callable[[Self], None] | None = None,
+        finalizer: Callable[[Self], Any] | None = None,
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
         loop_initializer: (
             Callable[[], asyncio.AbstractEventLoop] | None
@@ -228,7 +232,7 @@ class Worker(Thread[R]):
             initargs=initargs,
             thread_target=None,
             finalizer=finalizer,
-            loop_factory=loop_factory
+            loop_factory=loop_factory,
         )
 
     def __await__(self) -> Generator[Any, Any, R]:

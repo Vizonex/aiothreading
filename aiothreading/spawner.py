@@ -3,13 +3,13 @@
 
 import asyncio
 from collections.abc import Callable, Coroutine, Sequence
+from functools import partial
 from typing import Any, Self
-from warnings import warn
 
 from aiologic import CountdownEvent
 
 from .core import Worker
-from .types import TA, LoopInitializer, T
+from .types import TA, T
 
 
 class SpawnerJoinError(ExceptionGroup):
@@ -18,16 +18,16 @@ class SpawnerJoinError(ExceptionGroup):
 
 class Spawner:
     """Handles thread creation and desturction of an
-    isolated group of threads."""
+    isolated number of threads."""
 
     __slots__ = (
         "_empty",
         "_daemon",
         "_initializer",
         "_initargs",
-        "_loop_initializer",
+        "_loop_factory",
         "_loop",
-        "_thread_factory",
+        "_worker_factory",
         "_threads",
         "__weakref__",
     )
@@ -38,24 +38,27 @@ class Spawner:
         daemon: bool | None = None,
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
-        loop_initializer: LoopInitializer | None = None,
-        thread_factory: Callable[..., Worker[Any]]
-        | type[Worker[Any]] = Worker,
+        loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
+        worker_factory: (
+            Callable[..., Worker[Any]] | type[Worker[Any]]
+        ) = Worker,
     ) -> None:
         """
-        :param loop: loop to supply to this spawner
-            (handles cleanup)
-        :param daemon: threads created are daemon
+        Initializes the thread group.
+
+        :param daemon: all worker threads created are daemons
         :param initializer: callback for thread in initialization
         :param initargs: initializer's arguments
-        :param loop_initializer: loop factory for separate threads
-        :param thread_factory: handles thread creation
+        :param loop_factory: loop factory for separate threads
+        :param worker_factory: handles thread creation
+        :param loop: currently used loop to supply to this spawner.
+            It plays an importance with handling thread cleanup.
         """
         self._daemon = daemon
         self._initializer = initializer
         self._initargs = initargs
-        self._loop_initializer = loop_initializer
-        self._thread_factory = thread_factory
+        self._loop_factory = loop_factory
+        self._worker_factory = worker_factory
         self._loop = loop or asyncio.get_event_loop()
         self._empty = CountdownEvent()
 
@@ -65,37 +68,52 @@ class Spawner:
 
     # automatic cleanup handler for finished threads.
     def _remove_thread(self, thread: Worker[Any]) -> None:
+        # Use discard in case thread is has been de-referenced.
         self._threads.discard(thread)
         self._empty.down()
 
-    def _remove_thread_safely(self, thread: Worker[Any]) -> None:
-        self._loop.call_soon_threadsafe(self._threads.discard, thread)
-
+    # NOTE: The reason we don't have a kwargs setup
+    # for spawning is due to the limitations of being
+    # allowed to pass custom names to a thread, it's also a bit cheesy
+    # to pass multiple arguments off to be spawned
+    # in an isolated thread. Dataclasses can be a bit
+    # more organized for that attention to detail.
     def spawn(
         self,
         fn: Callable[[*TA], Coroutine[Any, Any, T]],
         *args: *TA,
         name: str | None = None,
     ) -> Worker[T]:
-        """Spawns a new thread."""
-        thread = self._thread_factory(
+        """Spawns a new thread.
+
+        :param fn: function to pass.
+        :param args: function's arguments.
+        :param name: name of target thread.
+
+        :raises TypeError: if thread created
+            is not a :class:`Worker` class or
+            subclass.
+        """
+
+        thread = self._worker_factory(
             target=fn,
             args=args,
             name=name,
             daemon=self._daemon,
             initargs=self._initargs,
-            loop_initializer=self._loop_initializer,
-            finalizer=self._remove_thread_safely,
+            loop_factory=self._loop_factory,
+            finalizer=partial(
+                self._loop.call_soon_threadsafe,
+                self._remove_thread,  # type: ignore[arg-type]
+            ),
         )
         if not isinstance(thread, Worker):
-            warn(
-                "thread was not a worker thread, "
-                "this can mess with the join function if your "
-                "goal is collecting exceptions be sure you know "
-                "**exactly what your doing**",
-                UserWarning,
+            # Thread hasn't been started yet
+            # so it's safe to exit here.
+            raise TypeError(
+                "only worker threads are acceptable not"
+                f'"{type(thread).__name__}"'
             )
-
         self._empty.up()
         self._threads.add(thread)
         thread.start()
@@ -111,6 +129,18 @@ class Spawner:
     ) -> None:
         """Joins all threads spawned by this group together
         until there are none left to be joined.
+
+        :param timeout: the amount of time to wait on threads before
+            giving up and raising a `TimeoutError`.
+
+        :param suppress_exceptions: suppresses worker thread
+            exceptions.
+
+        :raises SpawnerJoinError: if exceptions were collected
+            and suppress_exceptions is False.
+
+        :raises TimeoutError: if timeout expires before
+            threads finished the work.
         """
 
         # Overlapping threads are possible which is why an
@@ -135,6 +165,10 @@ class Spawner:
                         exceptions,  # type: ignore[arg-type]
                     )
 
+    def is_alive(self) -> bool:
+        """Determines if there are threads still running or not."""
+        return not bool(self._empty)
+
     async def close(self) -> None:
         """Stops all spawned in threads and proceeds to close them and then
         waits for all threads to be cleaned up."""
@@ -156,11 +190,29 @@ def spawn(
     daemon: bool | None = None,
     initializer: Callable[..., Any] | None = None,
     initargs: Sequence[Any] = (),
-    loop_initializer: LoopInitializer | None = None,
+    loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
     finalizer: Callable[[Worker[Any]], Any] | None = None,
 ) -> Worker[T]:
     """Spawns a single worker thread to utilize
-    and then proceeds runs it."""
+    and then proceeds to run it. For more
+    customization, managed cleanup or subclass
+    options of the :class:`Worker` thread or
+    multiple threads with managed cleanups use
+    the provided :class:`Spawner`
+
+    :param fn: the asynchronous function to pass
+    :param args: the function arguments to pass
+    :param name: the thread's name to pass
+    :param daemon: turns the thread into a daemon
+    :param initializer: initializer callback to
+        the target thread.
+    :param initargs: sequence or tuple containing
+        callback arguments.
+    :param loop_factory: target thread's selected
+        event loop maker.
+    :param finalizer: callback signal to fire off
+        when thread worker completes it's job.
+    """
     worker = Worker(
         target=fn,
         args=args,
@@ -168,7 +220,7 @@ def spawn(
         daemon=daemon,
         initializer=initializer,
         initargs=initargs,
-        loop_initializer=loop_initializer,
+        loop_factory=loop_factory,
         finalizer=finalizer,
     )
     worker.start()

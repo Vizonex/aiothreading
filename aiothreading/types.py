@@ -46,7 +46,7 @@ class Unit(Generic[R]):
     initializer: Callable[..., Any] | None = None
     initargs: Sequence[Any] = ()
     loop_factory: Callable[..., AbstractEventLoop] | None = None
-    thread_finalizer: Callable[[Any], None] | None = None
+    thread_finalizer: Callable[[Any], Any] | None = None
     thread: Any | None = None
 
 

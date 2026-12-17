@@ -12,6 +12,9 @@ import pytest
 from aiothreading import Thread, ThreadPool, Worker
 from aiothreading.types import R
 
+# TODO: Remove in a later update to just uvloop, windows support is very close
+# to finished, SEE: https://github.com/MagicStack/uvloop/pull/794
+
 UVLOOP_MODULE = "uvloop" if sys.platform != "win32" else "winloop"
 
 try:
@@ -64,6 +67,18 @@ def anyio_backend(
     request: pytest.FixtureRequest,
 ) -> list[tuple[str, dict[str, Callable[..., asyncio.AbstractEventLoop]]]]:
     return request.param.factory()  # type: ignore[no-any-return]
+
+
+@pytest.fixture(
+    params=[
+        StandardLoopFactory(name, factory) for name, factory in factories()
+    ],
+    ids=str,
+)
+def custom_loop_factory(
+    request: pytest.FixtureRequest,
+) -> Callable[[], asyncio.AbstractEventLoop]:
+    return request.param.loop_factory  # type: ignore[no-any-return]
 
 
 @dataclass
