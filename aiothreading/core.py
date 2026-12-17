@@ -77,8 +77,9 @@ class Thread(Generic[R]):
         initargs: Sequence[Any] = (),
         thread_target: Callable[..., Any] | None = None,
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
-        loop_initializer: Callable[[], asyncio.AbstractEventLoop]
-        | None = None,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         if target is not None and not iscoroutinefunction(target):
             raise ValueError("target must be coroutine function")
