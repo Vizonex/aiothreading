@@ -209,11 +209,7 @@ class ThreadPool:
         "running",
     )
 
-    @renamed_param(
-        "loop_initializer",
-        "loop_factory",
-        removed_in=(0, 6, 0),
-    )
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         threads: int | None = None,

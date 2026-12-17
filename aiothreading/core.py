@@ -59,11 +59,7 @@ class Thread(Generic[R]):
 
     __slots__ = ("unit", "aio_thread", "__weakref__")
 
-    @renamed_param(
-        "loop_initializer",
-        "loop_factory",
-        removed_in=(0, 6, 0),
-    )
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         group: None = None,
@@ -194,11 +190,7 @@ class Thread(Generic[R]):
 
 
 class Worker(Thread[R]):
-    @renamed_param(
-        "loop_initializer",
-        "loop_factory",
-        removed_in=(0, 6, 0),
-    )
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         group: None = None,
