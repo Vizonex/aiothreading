@@ -2,19 +2,13 @@
 
 # pylint: disable=import-error,import-outside-toplevel
 
+import asyncio
 from collections.abc import Callable
 
 import anyio
 import pytest
 
 from aiothreading import ThreadPool
-
-try:
-    import async_timeout
-
-    SKIP_ASYNC_TIMEOUT = False
-except ModuleNotFoundError:
-    SKIP_ASYNC_TIMEOUT = True
 
 
 async def waiting(value: int) -> int:
@@ -46,20 +40,18 @@ async def test_pool_map(thread_pool_type: Callable[..., ThreadPool]) -> None:
             assert d in results
 
 
-if not SKIP_ASYNC_TIMEOUT:
+@pytest.mark.anyio
+async def test_pool_can_execute_quick_enough(
+    thread_pool_type: Callable[..., ThreadPool],
+) -> None:
+    data = {i for i in range(40)}
+    # I'll give 3 seconds to try and
+    # complete all of this
+    # if it can't then it has failed me...
+    async with asyncio.timeout(3):
+        async with thread_pool_type(2) as pool:
+            results = await pool.map(waiting, data)
 
-    @pytest.mark.anyio
-    async def test_pool_can_execute_quick_enough(
-        thread_pool_type: Callable[..., ThreadPool],
-    ) -> None:
-        data = {i for i in range(40)}
-        # I'll give 3 seconds to try and
-        # complete all of this
-        # if it can't then it has failed me...
-        async with async_timeout.timeout(3):
-            async with thread_pool_type(2) as pool:
-                results = await pool.map(waiting, data)
-
-        # did all of them complete?
-        # they don't have to be in order
-        assert data == set(results)
+    # did all of them complete?
+    # they don't have to be in order
+    assert data == set(results)

@@ -10,9 +10,9 @@ from inspect import iscoroutinefunction
 from typing import Any, Generic, Literal, NoReturn
 
 from aiologic import Event, Flag
+from deprecated_params import renamed_param
 
 from .types import (
-    LoopInitializer,
     Namespace,
     PrematureStopException,
     R,
@@ -22,7 +22,7 @@ from .types import (
 
 
 def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
-    with asyncio.Runner(loop_factory=unit.loop_initializer) as runner:
+    with asyncio.Runner(loop_factory=unit.loop_factory) as runner:
         if unit.initializer:
             unit.initializer(*unit.initargs)
 
@@ -59,6 +59,7 @@ class Thread(Generic[R]):
 
     __slots__ = ("unit", "aio_thread", "__weakref__")
 
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         group: None = None,
@@ -70,8 +71,11 @@ class Thread(Generic[R]):
         daemon: bool | None = None,
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
-        loop_initializer: LoopInitializer | None = None,
         thread_target: Callable[..., Any] | None = None,
+        loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         if target is not None and not iscoroutinefunction(target):
             raise ValueError("target must be coroutine function")
@@ -79,10 +83,8 @@ class Thread(Generic[R]):
         if initializer is not None and iscoroutinefunction(initializer):
             raise ValueError("initializer must be synchronous function")
 
-        if loop_initializer is not None and iscoroutinefunction(
-            loop_initializer
-        ):
-            raise ValueError("loop_initializer must be synchronous function")
+        if loop_factory is not None and iscoroutinefunction(loop_factory):
+            raise ValueError("loop_factory must be synchronous function")
 
         self.unit = Unit(
             target=target or not_implemented,
@@ -93,7 +95,7 @@ class Thread(Generic[R]):
             complete_event=Event(),
             initializer=initializer,
             initargs=initargs,
-            loop_initializer=loop_initializer,
+            loop_factory=loop_factory,
         )
         self.aio_thread = threading.Thread(
             group=group,
@@ -188,6 +190,7 @@ class Thread(Generic[R]):
 
 
 class Worker(Thread[R]):
+    @renamed_param("loop_initializer", "loop_factory", removed_in=(0, 6, 0))
     def __init__(
         self,
         group: None = None,
@@ -199,7 +202,10 @@ class Worker(Thread[R]):
         daemon: bool | None = None,
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
-        loop_initializer: LoopInitializer | None = None,
+        loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
+        loop_initializer: (
+            Callable[[], asyncio.AbstractEventLoop] | None
+        ) = None,
     ) -> None:
         super().__init__(
             group,
@@ -210,8 +216,7 @@ class Worker(Thread[R]):
             daemon=daemon,
             initializer=initializer,
             initargs=initargs,
-            loop_initializer=loop_initializer,
-            thread_target=None,
+            loop_factory=loop_factory,
         )
 
     def __await__(self) -> Generator[Any, Any, R]:

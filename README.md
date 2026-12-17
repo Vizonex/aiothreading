@@ -29,26 +29,26 @@ from aiothreading import Thread, Worker
 from aiohttp import request
 
 
-async def do_request(link:str) -> str:
+async def do_request(link: str) -> str:
     async with request("GET", link) as resp:
         # get data before closing
         data = await resp.json()
-    print(f"Your IP address is: {data['origin']}") 
-    return data['origin']
+    print(f"Your IP address is: {data['origin']}")
+    return data["origin"]
+
 
 async def main():
     thread = Thread(target=do_request, args="https://httpbin.org/ip")
     thread.start()
-    # to join the thread you can either await it or join it 
+    # to join the thread you can either await it or join it
     await thread.join()
 
     # This will also work...
     await thread
 
 
-
 async def worker():
-    # Wokers have the ability to return items after execution completes...
+    # Workers have the ability to return items after execution completes...
     # NOTE: Workers will be renamed to ThreadWorker in a future update so aiomutliprocess doesn't collide with this class object
     worker = Worker(target=do_request, args="https://httpbin.org/ip")
     worker.start()
@@ -56,7 +56,6 @@ async def worker():
     await worker.join()
     ip = worker.result
     print(ip)
-
 ```
 
 ## Integrating with Uvloop or Winloop
@@ -64,9 +63,16 @@ async def worker():
 A Faster eventloop such as __uvloop__ or __winloop__ have been programmed to have better performance than python's stdlib asyncio 
 The ThreadPool and Threads and Workers can be used to make your threads run a bit faster.
 
+> [!WARNING]
+> Those who have been familiar with aiothreading's old
+> parameter style should know that the name loop_initializer has now been deprecated and it will be removed in __0.6.0__, users should switch to using the new loop_factory parameter it does the exact same thing as before but it's a better name and is more widely known about.
+>
+> SEE: https://github.com/Vizonex/aiothreading/issues/49 for details.
+
 ```python
 # Import uvloop if your not on windows
-import platform 
+import platform
+
 if platform.platform == "Windows":
     import winloop as uvloop
 else:
@@ -74,16 +80,13 @@ else:
 
 from aiothreading import Thread, Worker, ThreadPool
 
-await Thread(
-    target=some_coro, loop_initializer=uvloop.new_event_loop
-)
+await Thread(target=some_coro, loop_factory=uvloop.new_event_loop)
 result = await Worker(
-    target=other_coro, loop_initializer=uvloop.new_event_loop
+    target=other_coro, loop_factory=uvloop.new_event_loop
 )
 
-async with ThreadPool(loop_initalizer=uvloop.new_event_loop) as pool:
+async with ThreadPool(loop_factory=uvloop.new_event_loop) as pool:
     ...
-
 ```
 
 
@@ -103,24 +106,25 @@ This example was taken from aiomultiprocess
 from asyncio import gather
 from aiothreading import ThreadPool
 
+
 async def get(url):
     async with request("GET", url) as response:
         return await response.text("utf-8")
 
-# the threadpool works the same as aiomultiprocess.Pool 
+
+# the threadpool works the same as aiomultiprocess.Pool
 async with ThreadPool() as pool:
     a, b, c, d = gather(
         pool.apply(get, "https://github.com"),
         pool.apply(get, "https://noswap.com"),
         pool.apply(get, "https://omnilib.dev"),
-        pool.apply(get, "https://github.com/Vizonex")
+        pool.apply(get, "https://github.com/Vizonex"),
     )
-
 ```
 
 
 
-## When to Use Aiothreading Over AioMultiprocessing
+## When to Use Aiothreading Over Aiomultiprocess
 
 - If aiomutliprocess seems like too much try this library.
   
@@ -128,27 +132,19 @@ async with ThreadPool() as pool:
 
 - High task consumption over a single loop on a lower-end device
 
-- Networking or loading takes longer than usual in cases such as webscraping over the Tor Network
+- Networking or loading takes longer than usual in cases such as webscraping over the Tor Network (pretty common reason).
 
-- Your writing an application via executable such as compiling with pyinstaller which has been notorious
-for not working with multiprocessing but you don't want something that will wind up acting too slow
+- When aiomultiprocess seems too expensive
 
-- When you need to run something such as a discord bot and http server over the same process
-examples of when you would do this would be when running a health check on the discord bot.
+- If your not sure that the workload you have really needs aiomultiprocess.
 
-- When you don't need something fancy or grandiose.
+- aiothreading is most of the time going to be a better choice
+than aiomultiprocess as threads have better communication than
+processes do. But if your still convinced that aiomultiprocess
+is better than you should use it. Just know that it's not as well put together as this library is.
 
-- Your working with a potato operating system, rasberrypi, libre-computer, etc...
+- Devices that are older or don't have a good CPU count. Examples: A Laptop with 2-4 CPU. A Raspberry Pi.
 
-- When you need to combine aiomultiprocess library with this one. 
-
-- Low CPU overall
-
-
-
-If none of these fit your criteria I highly encourage you to use the aiomultiprocessing library, it's way faster and has smarter exiting techniques.
-
-## TODOS
-- [ ] add aiologic to fix responsiveness of some threads to fix speeds and performance.
-- [ ] Youtube Video about how to use
+- If your looking for a better way to cleanup and exit out of
+your programs aiothreading does a better job with this.
 
