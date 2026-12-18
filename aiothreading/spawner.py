@@ -124,7 +124,10 @@ class Spawner:
         return list(self._threads)
 
     async def join(
-        self, timeout: float | None = None, suppress_exceptions: bool = False
+        self,
+        timeout: float | None = None,
+        *,
+        suppress_exceptions: bool = False,
     ) -> None:
         """Joins all threads spawned by this group together
         until there are none left to be joined.
