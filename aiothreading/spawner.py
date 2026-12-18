@@ -17,7 +17,7 @@ class SpawnerJoinError(ExceptionGroup):
 
 
 class Spawner:
-    """Handles thread creation and desturction of an
+    """Handles thread creation and destruction of an
     isolated number of threads."""
 
     __slots__ = (
