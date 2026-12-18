@@ -50,7 +50,7 @@ def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
             return runner.run(main())
         finally:
             # send our signal even if an exception got raised.
-            if unit.thread is not None and unit.thread_finalizer is not None:
+            if unit.thread_finalizer is not None:
                 unit.thread_finalizer(unit.thread)
 
 
@@ -122,9 +122,6 @@ class Thread(Generic[R]):
             self.start()
 
         return (yield from self.join().__await__())
-
-    def __hash__(self) -> int:
-        return hash(self.aio_thread)
 
     @staticmethod
     def run_async(
@@ -230,7 +227,6 @@ class Worker(Thread[R]):
             daemon=daemon,
             initializer=initializer,
             initargs=initargs,
-            thread_target=None,
             finalizer=finalizer,
             loop_factory=loop_factory,
         )

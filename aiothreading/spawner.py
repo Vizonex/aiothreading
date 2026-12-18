@@ -17,7 +17,7 @@ class SpawnerJoinError(ExceptionGroup):
 
 
 class Spawner:
-    """Handles thread creation and desturction of an
+    """Handles thread creation and destruction of an
     isolated number of threads."""
 
     __slots__ = (
@@ -68,8 +68,7 @@ class Spawner:
 
     # automatic cleanup handler for finished threads.
     def _remove_thread(self, thread: Worker[Any]) -> None:
-        # Use discard in case thread is has been de-referenced.
-        self._threads.discard(thread)
+        self._threads.remove(thread)
         self._empty.down()
 
     # NOTE: The reason we don't have a kwargs setup
@@ -111,8 +110,8 @@ class Spawner:
             # Thread hasn't been started yet
             # so it's safe to exit here.
             raise TypeError(
-                "only worker threads are acceptable not"
-                f'"{type(thread).__name__}"'
+                f"only worker threads are acceptable, not"
+                f" {type(thread).__name__!r}"
             )
         self._empty.up()
         self._threads.add(thread)
