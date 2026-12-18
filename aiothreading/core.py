@@ -123,9 +123,6 @@ class Thread(Generic[R]):
 
         return (yield from self.join().__await__())
 
-    def __hash__(self) -> int:
-        return hash(self.aio_thread)
-
     @staticmethod
     def run_async(
         unit: Unit[R], *, _set_complete_event: bool = True
