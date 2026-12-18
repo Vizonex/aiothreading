@@ -7,7 +7,7 @@ import asyncio
 import threading
 from collections.abc import Callable, Coroutine, Generator, Sequence
 from inspect import iscoroutinefunction
-from typing import Any, Generic, Literal, NoReturn
+from typing import Any, Generic, Literal, NoReturn, Self
 
 from aiologic import Event, Flag
 from deprecated_params import renamed_param
@@ -46,7 +46,12 @@ def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
             finally:
                 del task  # break reference cycles
 
-        return runner.run(main())
+        try:
+            return runner.run(main())
+        finally:
+            # send our signal even if an exception got raised.
+            if unit.thread_finalizer is not None:
+                unit.thread_finalizer(unit.thread)
 
 
 async def not_implemented(*args: Any, **kwargs: Any) -> NoReturn:
@@ -72,6 +77,7 @@ class Thread(Generic[R]):
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
         thread_target: Callable[..., Any] | None = None,
+        finalizer: Callable[[Self], Any] | None = None,
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
         loop_initializer: (
             Callable[[], asyncio.AbstractEventLoop] | None
@@ -95,6 +101,10 @@ class Thread(Generic[R]):
             complete_event=Event(),
             initializer=initializer,
             initargs=initargs,
+            thread_finalizer=finalizer,
+            # Don't pass the thread if there
+            # is no callback supplied.
+            thread=self if finalizer is not None else None,
             loop_factory=loop_factory,
         )
         self.aio_thread = threading.Thread(
@@ -202,6 +212,7 @@ class Worker(Thread[R]):
         daemon: bool | None = None,
         initializer: Callable[..., Any] | None = None,
         initargs: Sequence[Any] = (),
+        finalizer: Callable[[Self], Any] | None = None,
         loop_factory: Callable[[], asyncio.AbstractEventLoop] | None = None,
         loop_initializer: (
             Callable[[], asyncio.AbstractEventLoop] | None
@@ -216,6 +227,7 @@ class Worker(Thread[R]):
             daemon=daemon,
             initializer=initializer,
             initargs=initargs,
+            finalizer=finalizer,
             loop_factory=loop_factory,
         )
 

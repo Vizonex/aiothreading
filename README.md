@@ -81,9 +81,7 @@ else:
 from aiothreading import Thread, Worker, ThreadPool
 
 await Thread(target=some_coro, loop_factory=uvloop.new_event_loop)
-result = await Worker(
-    target=other_coro, loop_factory=uvloop.new_event_loop
-)
+result = await Worker(target=other_coro, loop_factory=uvloop.new_event_loop)
 
 async with ThreadPool(loop_factory=uvloop.new_event_loop) as pool:
     ...
@@ -122,6 +120,43 @@ async with ThreadPool() as pool:
     )
 ```
 
+## Using a Spawner
+When work is needed for a longer duration or for the entire lifespan of your program 
+it is normally best to give it some form of isolation such as a server or maybe you 
+want to have a discord bot running `discord-py` in the background or something similar.
+
+```python
+import os
+
+from aiothreading import Spawner
+
+# Now both your bot and server can work in harmony.
+
+async def server(port: int) -> None:
+    """An http Server like fastapi or aiohttp for example"""
+
+async def discord_bot(token:str) -> None:
+    """imagine running a discord bot here."""
+
+async with Spawner() as spawner:
+    # You can pass an optional name to your threads.
+    # NOTE: use positional arguments only if you need
+    # to pass things along this is by design if you
+    # have a larger payload to give consider using a 
+    # dataclass or even better msgspec dataclasses.
+    spawner.spawn(server, 5000, name="server")
+    # NOTE: Never expose your discord bot token publicly.
+    spawner.spawn(discord_bot, os.getenv("DISCORD-TOKEN"))
+    # run forever...
+    await spawner.join()
+```
+
+### Why not implement a map function with a spawner?
+Map functions with a spawner defeats the purpose and it could be 
+considered a very unethical practice. Rather it should
+be used for running a target asynchronous function long-term, 
+if you need to be a lot of requests that can be done in a 
+short-term period consider using the `ThreadPool` instead.
 
 
 ## When to Use Aiothreading Over Aiomultiprocess
