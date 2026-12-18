@@ -169,7 +169,7 @@ class Spawner:
         """Determines if there are threads still running or not."""
         return not bool(self._empty)
 
-    async def close(self) -> None:
+    async def aclose(self) -> None:
         """Stops all spawned in threads and proceeds to close them and then
         waits for all threads to be cleaned up."""
         for worker in self.running_threads():
@@ -180,7 +180,7 @@ class Spawner:
         return self
 
     async def __aexit__(self, *args: Any, **kwargs: Any) -> None:
-        await self.close()
+        await self.aclose()
 
 
 def spawn(
