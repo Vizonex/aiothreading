@@ -9,7 +9,7 @@ from typing import Any, Self
 from aiologic import CountdownEvent
 
 from .core import Worker
-from .types import TA, T
+from .types import TA, PrematureStopException, T
 
 
 class SpawnerJoinError(ExceptionGroup):
@@ -157,7 +157,10 @@ class Spawner:
                 # there are exceptions being carried.
                 if not suppress_exceptions and (
                     exceptions := [
-                        w.exception for w in threads if w.exception is not None
+                        w.exception
+                        for w in threads
+                        if w.exception is not None
+                        and not isinstance(w.exception, PrematureStopException)
                     ]
                 ):
                     # Pretty ignorable issue but we have list[BaseException]
