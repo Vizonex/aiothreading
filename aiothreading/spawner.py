@@ -68,8 +68,7 @@ class Spawner:
 
     # automatic cleanup handler for finished threads.
     def _remove_thread(self, thread: Worker[Any]) -> None:
-        # Use discard in case thread is has been de-referenced.
-        self._threads.discard(thread)
+        self._threads.remove(thread)
         self._empty.down()
 
     # NOTE: The reason we don't have a kwargs setup
