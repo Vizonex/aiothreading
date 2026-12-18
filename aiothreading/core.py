@@ -227,7 +227,6 @@ class Worker(Thread[R]):
             daemon=daemon,
             initializer=initializer,
             initargs=initargs,
-            thread_target=None,
             finalizer=finalizer,
             loop_factory=loop_factory,
         )
