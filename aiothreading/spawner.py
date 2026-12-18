@@ -110,8 +110,8 @@ class Spawner:
             # Thread hasn't been started yet
             # so it's safe to exit here.
             raise TypeError(
-                "only worker threads are acceptable not"
-                f'"{type(thread).__name__}"'
+                f"only worker threads are acceptable, not"
+                f" {type(thread).__name__!r}"
             )
         self._empty.up()
         self._threads.add(thread)
