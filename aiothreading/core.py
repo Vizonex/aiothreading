@@ -50,7 +50,7 @@ def _asyncio_run(unit: Unit[R]) -> R | Literal[StopEnum.PREMATURE_STOP]:
             return runner.run(main())
         finally:
             # send our signal even if an exception got raised.
-            if unit.thread is not None and unit.thread_finalizer is not None:
+            if unit.thread_finalizer is not None:
                 unit.thread_finalizer(unit.thread)
 
 
